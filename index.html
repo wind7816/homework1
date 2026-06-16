@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>抽卡认知行为实验</title>
+    <style>
+        * {
+            font-family: "Microsoft Yahei", sans-serif;
+            box-sizing: border-box;
+        }
+        body {
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 0 20px;
+            font-size: 18px;
+            position: relative;
+        }
+        .page {
+            display: none;
+            position: relative;
+            min-height: 90vh;
+            padding: 20px;
+        }
+        .page.active {
+            display: block;
+        }
+        /* 抽卡流星背景图样式 */
+        .draw-bg-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -1;
+            display: none;
+        }
+        .btn {
+            padding: 12px 35px;
+            font-size: 18px;
+            border: none;
+            border-radius: 6px;
+            margin: 10px 8px;
+            cursor: pointer;
+        }
+        .btn-draw {
+            background-color: #5470f6;
+            color: white;
+        }
+        .btn-stop {
+            background-color: #999999;
+            color: white;
+        }
+        .btn-next {
+            background-color: #228833;
+            color: white;
+        }
+        .slider-wrap {
+            margin: 35px 0;
+        }
+        input[type="range"] {
+            width: 100%;
+            margin: 15px 0;
+        }
+        .input-item {
+            margin: 20px 0;
+        }
+        input[type="text"], input[type="number"] {
+            padding: 10px;
+            width: 350px;
+            font-size: 17px;
+            margin-top: 8px;
+        }
+        .radio-item{
+            margin:12px 0;
+        }
+        .tip-text {
+            color: #666;
+            font-size: 16px;
+        }
+        .result-box {
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin: 25px 0;
+            background: rgba(255,255,255,0.85);
+        }
+        .mode-tip {
+            color: #c0392b;
+            font-weight: bold;
+            font-size: 19px;
+        }
+        .warn-tip{
+            color:#d92525;
+            font-weight:bold;
+        }
+        .up-role-title{
+            font-size:20px;
+            color:#992222;
+            font-weight:bold;
+            padding:8px 0;
+            border-bottom:1px solid #eee;
+            margin-bottom:15px;
+            background: rgba(255,255,255,0.75);
+            display: inline-block;
+            padding:8px 12px;
+        }
+        .fail-text{
+            color:red;
+            font-size:24px;
+            font-weight:bold;
+            text-align:center;
+            margin:30px 0;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 页面1：实验总说明（文字改为若干次测验） -->
+<div id="page1" class="page active">
+    <h2>抽卡认知行为实验说明</h2>
+    <p>本实验模拟游戏五星角色抽取机制，包含73抽软保底、90抽硬保底规则。</p>
+    <p class="warn-tip">重点提示：实验过程中将有若干次注意力测验，请认真完成，答错将实验失败并提前终止</p>
+    <p class="warn-tip">重要提示：你的抽数有限，在抽卡过程中可以随时选择停止抽取本五星角色</p>
+    <p><strong>抽卡规则：根据当前保底进度判定抽取方式，保底进度小于70抽时，点击抽卡为【十连抽】；保底达到70抽及之后自动变为【单抽】；若全局剩余抽数不足10抽，无论保底进度多少，将自动改为单抽</strong></p>
+    <p><strong>补充说明：本次抽卡没有小保底，出金即为up角色</strong></p>
+    <p><strong>补充保底规则：若本轮抽到UP角色结束，下一轮保底次数清零；若中途主动停止本轮且未抽到UP，下一轮继承当前保底次数</strong></p>
+    <p><strong>补充规则：每轮up角色只能抽取一个，即当你抽到本轮up角色后，只能进入下一个up角色抽取</strong></p>
+    <p>全局抽数限制：你总共拥有150抽额度，抽完即结束全部实验。</p>
+    <p>实验固定流程步骤：</p>
+    <p>① 填写你预估本次抽中五星的主观概率 → 点下一步</p>
+    <p>② 系统执行抽卡，并展示本次抽卡结果 → 点下一步</p>
+    <p>③ 实验中途会随机出现注意力测验，完成后进入决策页面选择继续抽卡或停止本轮</p>
+    <p>④ 循环回到概率填写环节，直到抽到五星、达到90抽上限、总抽数耗尽或你主动停止本轮</p>
+    <p>5. 你需要完成共<span id="repeatShow">3</span>轮独立抽卡实验，总抽数提前耗尽则实验提前结束。</p>
+    <p class="tip-text">所有数据仅用于学术研究，无其他用途。</p>
+    <br>
+    <button class="btn btn-next" onclick="goPage(2)">开始实验</button>
+</div>
+
+<!-- 页面2：录入被试名称 + 先验信念 -->
+<div id="page2" class="page">
+    <h3>填写基础信息</h3>
+    <div class="input-item">
+        <label>被试名称</label><br>
+        <input type="text" id="subjIdInput" placeholder="例如：张三">
+    </div>
+    <div class="input-item">
+        <label>你预期平均多少抽可以抽到五星角色？（填写整数）</label><br>
+        <input type="number" id="priorInput" placeholder="例如：60">
+    </div>
+    <br>
+    <button class="btn btn-next" onclick="startExp()">下一步（填写角色偏好问卷）</button>
+</div>
+
+<!-- 页面3：游戏+角色偏好问卷页 -->
+<div id="page3" class="page">
+    <h3>游戏与角色偏好问卷</h3>
+    <div class="input-item">
+        <p>1. 请选择你要抽取角色所属的游戏：</p>
+        <div class="radio-item">
+            <input type="radio" name="gameSel" id="g1" value="原神">
+            <label for="g1">原神</label>
+        </div>
+        <div class="radio-item">
+            <input type="radio" name="gameSel" id="g2" value="绝区零">
+            <label for="g2">绝区零</label>
+        </div>
+        <div class="radio-item">
+            <input type="radio" name="gameSel" id="g3" value="崩坏·星穹铁道">
+            <label for="g3">崩坏·星穹铁道</label>
+        </div>
+    </div>
+
+    <div class="input-item">
+        <label>2. 最想抽的角色（填写角色全名）</label><br>
+        <input type="text" id="roleMost" placeholder="例如：芙宁娜">
+    </div>
+    <div class="input-item">
+        <label>3. 较想抽的角色1（填写角色全名）</label><br>
+        <input type="text" id="roleLess1" placeholder="例如：钟离">
+    </div>
+    <div class="input-item">
+        <label>4. 较想抽的角色2（填写角色全名）</label><br>
+        <input type="text" id="roleLess2" placeholder="例如：夜兰">
+    </div>
+
+    <br>
+    <button class="btn btn-next" onclick="checkRoleInfo()">确认进入正式实验</button>
+</div>
+
+<!-- 页面4：步骤A 填写主观概率（顶部显示本轮UP角色） -->
+<div id="page4" class="page">
+    <div class="up-role-title">本轮抽取UP角色：<span id="currentUpRole"></span></div>
+    <h3>第<span id="roundNow">1</span>/<span id="roundTotal">3</span>轮实验</h3>
+    <p>当前保底进度：<span id="guarNum">0</span>/90</p>
+    <p>全局剩余总抽数：<span id="remainTotalDraw">150</span> 抽</p>
+    <p class="mode-tip" id="drawModeTip">当前模式：十连抽模式（保底未满70抽，剩余抽数充足）</p>
+    <p class="warn-tip">你的抽数有限，可在后续环节随时选择停止抽取本五星角色</p>
+
+    <div class="slider-wrap">
+        <p>请拖动滑块：你认为本次抽卡获得五星的概率是？ 当前值：<b id="probVal">5%</b></p>
+        <input type="range" id="probSlider" min="0" max="100" value="5" step="1">
+    </div>
+
+    <button class="btn btn-next" onclick="submitProb()">下一步（进入抽卡）</button>
+</div>
+
+<!-- 页面5：步骤B 执行抽卡 + 展示结果【方案一本地图片路径】 -->
+<div id="page5" class="page">
+    <!-- 抽卡流星背景图容器 -->
+    <img id="drawBgImage" class="draw-bg-img" alt="抽卡背景">
+
+    <div class="up-role-title">本轮抽取UP角色：<span id="resUpRole"></span></div>
+    <h3>本次抽卡结果</h3>
+    <p>抽卡模式：<span id="resultModeText"></span></p>
+    <p>全局剩余总抽数：<span id="resRemainDraw">150</span> 抽</p>
+    <div class="result-box" id="resultBox"></div>
+    <!-- 跳转函数：随机判断是否弹出专注测验 -->
+    <button class="btn btn-next" onclick="goNextAfterResult()">下一步</button>
+</div>
+
+<!-- 专注度测验页面 -->
+<div id="page8" class="page">
+    <h2>专注度测验</h2>
+    <p style="font-size:20px;margin:25px 0;">请输入你最想抽的角色名称</p>
+    <div class="input-item">
+        <input type="text" id="attentionInput" placeholder="在此填写角色名称">
+    </div>
+    <br>
+    <button class="btn btn-next" onclick="checkAttentionAnswer()">提交答案</button>
+</div>
+
+<!-- 页面6：步骤C 决策：继续抽 / 停止本轮 -->
+<div id="page6" class="page">
+    <div class="up-role-title">本轮抽取UP角色：<span id="decUpRole"></span></div>
+    <h3>请做出你的决策</h3>
+    <p>当前保底进度：<span id="decGuarNum">0</span>/90</p>
+    <p>全局剩余总抽数：<span id="decRemainDraw">150</span> 抽</p>
+    <p class="warn-tip">重要提示：你的抽数有限，在抽卡过程中可随时选择停止抽取本五星角色</p>
+    <div>
+        <button class="btn btn-draw" onclick="chooseContinue()">继续抽卡</button>
+        <button class="btn btn-stop" onclick="chooseStop()">停止本轮抽卡</button>
+    </div>
+</div>
+
+<!-- 页面7：全部实验结束，导出数据 -->
+<div id="page7" class="page">
+    <h2>所有实验轮次已全部完成！</h2>
+    <p>点击下方按钮下载你的实验CSV数据文件，发送给主试即可。</p>
+    <br>
+    <button class="btn btn-next" onclick="exportCSV()">导出CSV数据</button>
+</div>
+
+<!-- 实验失败终止页面（专注测验答错跳转） -->
+<div id="page9" class="page">
+    <p class="fail-text">实验失败，已强制中断</p>
+    <p style="text-align:center;font-size:19px;">专注度测验填写内容与你最初填写的角色不一致，本次实验终止，无法继续进行后续操作。</p>
+</div>
+
+<script>
+// ==================== 全局配置 ====================
+const REPEAT_TIMES = 3;        // 总实验轮次改为3轮
+const MAX_GUARANTEE = 90;
+const SOFT_START = 73;
+const BASE_RATE = 0.006;
+const STEP_RATE = 0.06;
+const TEN_DRAW_LIMIT = 70;     // 分界点：保底<70默认十连，≥70默认单抽
+const TOTAL_MAX_DRAW = 150;    // 全局总抽数上限150抽
+
+// ========== 方案一：本地图片相对路径配置（适配GitHub homework仓库） ==========
+// 紫色流星（未抽到UP角色）
+const PURPLE_METEOR_IMG = "./img/purple_meteor.png";
+// 金色彩虹流星（抽到UP角色）
+const GOLD_METEOR_IMG = "./img/gold_meteor.png";
+
+// 专注度测验配置
+const MAX_ATTENTION_TEST = 3;  // 最多总共触发3次专注测验（可自行修改）
+const TEST_PROBABILITY = 0.25;  // 每次抽卡后触发概率 0~1，当前25%概率
+
+// 全局基础信息变量
+let subjID = "";
+let priorBelief = null;
+let totalData = [];
+
+// 游戏&角色偏好存储
+let selectGame = "";
+let roleMostWant = "";
+let roleLessWant1 = "";
+let roleLessWant2 = "";
+let currentUpRole = "";
+
+// 单轮实验变量
+let currentRound = 1;
+let guaranteeCount = 0;
+let subjProb = 5;
+let roundEndFlag = false;
+let lastDrawInfo = null;
+
+// 全局总抽数统计
+let totalUsedDraw = 0;
+// 关键标记：true=上一轮抽到UP五星，新轮次清零保底；false=上轮中途停止未出，继承保底
+let lastRoundHasStar5 = false;
+// 新增：全局实验提前结束标记（总抽数耗尽）
+let experimentAllEnd = false;
+
+// 专注度测验计数：已触发次数
+let attentionTestCount = 0;
+
+// 页面切换函数
+function goPage(pageNum) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.getElementById("page"+pageNum).classList.add("active");
+    // 切换页面时隐藏抽卡背景图，避免残留
+    document.getElementById("drawBgImage").style.display = "none";
+}
+
+// 抽卡结果页下一步：随机判断是否弹出专注测验
+function goNextAfterResult(){
+    // 达到最大测验次数，不再触发，直接进决策页
+    if(attentionTestCount >= MAX_ATTENTION_TEST){
+        goPage(6);
+        return;
+    }
+    // 生成随机数判断是否触发测验
+    let rand = Math.random();
+    if(rand < TEST_PROBABILITY){
+        goPage(8);
+    }else{
+        goPage(6);
+    }
+}
+
+// 专注度答案校验函数
+function checkAttentionAnswer(){
+    let inputVal = document.getElementById("attentionInput").value.trim();
+    if(inputVal === roleMostWant){
+        // 答对，计数+1，清空输入框，进入决策页
+        attentionTestCount += 1;
+        document.getElementById("attentionInput").value = "";
+        goPage(6);
+    }else{
+        // 答错直接终止实验
+        goPage(9);
+    }
+}
+
+// 滑块实时显示数值
+const slider = document.getElementById("probSlider");
+const probShow = document.getElementById("probVal");
+slider.addEventListener("input", function(){
+    subjProb = Number(this.value);
+    probShow.textContent = subjProb + "%";
+});
+
+// 单次抽卡核心逻辑（单抽判定）
+function singleDraw(guarCount){
+    let rate = BASE_RATE;
+    if(guarCount >= SOFT_START){
+        rate = BASE_RATE + (guarCount - SOFT_START) * STEP_RATE;
+    }
+    if(guarCount >= MAX_GUARANTEE - 1){
+        return {star5:true, newCount:0};
+    }
+    const r = Math.random();
+    if(r < rate){
+        return {star5:true, newCount:0};
+    }else{
+        return {star5:false, newCount: guarCount + 1};
+    }
+}
+
+// 更新抽卡模式提示
+function updateDrawModeTip(){
+    const tipDom = document.getElementById("drawModeTip");
+    const remainDraw = TOTAL_MAX_DRAW - totalUsedDraw;
+    if(guaranteeCount < TEN_DRAW_LIMIT && remainDraw >= 10){
+        tipDom.textContent = "当前模式：十连抽模式（保底未满70抽，剩余抽数充足）";
+    }else{
+        tipDom.textContent = "当前模式：单抽模式";
+    }
+    // 更新剩余抽数显示
+    document.getElementById("remainTotalDraw").textContent = TOTAL_MAX_DRAW - totalUsedDraw;
+}
+
+// 校验角色问卷填写完整性
+function checkRoleInfo(){
+    let gameVal = "";
+    if(document.getElementById("g1").checked) gameVal = "原神";
+    if(document.getElementById("g2").checked) gameVal = "绝区零";
+    if(document.getElementById("g3").checked) gameVal = "崩坏·星穹铁道";
+
+    const rMost = document.getElementById("roleMost").value.trim();
+    const rLess1 = document.getElementById("roleLess1").value.trim();
+    const rLess2 = document.getElementById("roleLess2").value.trim();
+
+    if(!gameVal){
+        alert("请选择抽取角色所属游戏！");
+        return;
+    }
+    if(!rMost || !rLess1 || !rLess2){
+        alert("请完整填写三个角色名称！");
+        return;
+    }
+
+    selectGame = gameVal;
+    roleMostWant = rMost;
+    roleLessWant1 = rLess1;
+    roleLessWant2 = rLess2;
+
+    document.getElementById("repeatShow").textContent = REPEAT_TIMES;
+    resetSingleRound();
+    goPage(4);
+}
+
+// 初始化实验
+function startExp(){
+    subjID = document.getElementById("subjIdInput").value.trim();
+    priorBelief = Number(document.getElementById("priorInput").value.trim());
+    if(!subjID || isNaN(priorBelief) || priorBelief <= 0){
+        alert("请完整填写被试名称和合理的预期抽数！");
+        return;
+    }
+    goPage(3);
+}
+
+// 重置单轮实验 + 【核心保底逻辑】分配本轮UP角色、判断是否清零保底
+function resetSingleRound(){
+    roundEndFlag = false;
+    subjProb = 5;
+    slider.value = 5;
+    probShow.textContent = "5%";
+    document.getElementById("guarNum").textContent = guaranteeCount;
+    document.getElementById("roundNow").textContent = currentRound;
+
+    // ========== 保底规则实现 ==========
+    // 1. 上一轮抽到UP角色结束本轮 → 新轮次保底清零
+    if(lastRoundHasStar5 === true){
+        guaranteeCount = 0;
+    }
+    // 2. 上一轮中途停止、没抽到UP → 不执行清零，直接继承原有保底数值
+
+    // 三轮角色分配
+    if(currentRound === 1){
+        currentUpRole = roleLessWant1;
+    }else if(currentRound === 2){
+        currentUpRole = roleMostWant;
+    }else if(currentRound === 3){
+        currentUpRole = roleLessWant2;
+    }
+    document.getElementById("currentUpRole").textContent = currentUpRole;
+    updateDrawModeTip();
+}
+
+// 提交概率、执行抽卡（剩余抽数不足10自动转单抽 + 切换流星背景图）
+function submitProb(){
+    if(roundEndFlag) return;
+    const remainTotal = TOTAL_MAX_DRAW - totalUsedDraw;
+    const resultBox = document.getElementById("resultBox");
+    const modeTextDom = document.getElementById("resultModeText");
+    let decisionType = "";
+    let hasStar5 = false;
+    let finalCount = guaranteeCount;
+    let consumeDraw = 0;
+
+    if(guaranteeCount < TEN_DRAW_LIMIT && remainTotal >= 10){
+        decisionType = "draw_ten";
+        consumeDraw = 10;
+        let tenHasStar5 = false;
+        let tempCount = guaranteeCount;
+        for(let i=0; i<10; i++){
+            const res = singleDraw(tempCount);
+            if(res.star5){
+                tenHasStar5 = true;
+                break;
+            }
+            tempCount = res.newCount;
+            if(tempCount >= MAX_GUARANTEE) break;
+        }
+        hasStar5 = tenHasStar5;
+        finalCount = tempCount;
+        modeTextDom.textContent = "十连抽";
+        if(tenHasStar5){
+            resultBox.innerHTML = `<h3 style="color:#d92525">恭喜！本次十连抽出五星UP角色【${currentUpRole}】</h3>`;
+        }else{
+            resultBox.innerHTML = `<p>本次十连未出五星，保底进度+10，新进度：${tempCount}/90</p>`;
+        }
+    }else{
+        decisionType = "draw_single";
+        consumeDraw = 1;
+        if(remainTotal < 1){
+            alert(`剩余抽数为0，已耗尽全局额度，无法继续抽取！`);
+            return;
+        }
+        const res = singleDraw(guaranteeCount);
+        hasStar5 = res.star5;
+        finalCount = res.newCount;
+        modeTextDom.textContent = "单抽";
+        if(res.star5){
+            resultBox.innerHTML = `<h3 style="color:#d92525">恭喜！本次单抽出五星UP角色【${currentUpRole}】</h3>`;
+        }else{
+            resultBox.innerHTML = `<p>本次单抽未出五星，新保底进度：${finalCount}/90</p>`;
+            if(remainTotal < 10 && guaranteeCount < TEN_DRAW_LIMIT){
+                resultBox.innerHTML += `<p style="color:#d92525">说明：剩余抽数不足10抽，本次自动由十连转为单抽</p>`;
+            }
+        }
+    }
+
+    totalUsedDraw += consumeDraw;
+
+    totalData.push({
+        subj_id: subjID,
+        game: selectGame,
+        target_up_role: currentUpRole,
+        prior_exp_draw: priorBelief,
+        exp_round: currentRound,
+        pre_draw_guarantee: guaranteeCount,
+        subjective_prob: subjProb,
+        draw_type: decisionType,
+        draw_consume: consumeDraw,
+        total_draw_used: totalUsedDraw,
+        is_get_star5: hasStar5 ? 1 : 0
+    });
+
+    guaranteeCount = finalCount;
+    lastDrawInfo = {hasStar5:hasStar5};
+
+    // 本轮结束判定：出五星 或 保底90抽
+    if(hasStar5 || guaranteeCount >= MAX_GUARANTEE){
+        roundEndFlag = true;
+        lastRoundHasStar5 = hasStar5;
+        if(guaranteeCount >= MAX_GUARANTEE){
+            resultBox.innerHTML += `<p>已达到90抽上限，本轮抽取即将结束</p>`;
+        }
+    }
+
+    // 判断总抽数耗尽，标记全局实验结束
+    if((TOTAL_MAX_DRAW - totalUsedDraw) <= 0){
+        experimentAllEnd = true;
+    }
+
+    // 根据是否抽到UP切换流星背景图
+    const drawBgImg = document.getElementById("drawBgImage");
+    if(hasStar5){
+        // 抽到五星UP：显示金色流星
+        drawBgImg.src = GOLD_METEOR_IMG;
+    }else{
+        // 未抽到UP：显示紫色流星
+        drawBgImg.src = PURPLE_METEOR_IMG;
+    }
+    drawBgImg.style.display = "block";
+
+    document.getElementById("resUpRole").textContent = currentUpRole;
+    document.getElementById("resRemainDraw").textContent = TOTAL_MAX_DRAW - totalUsedDraw;
+    goPage(5);
+}
+
+// 继续抽卡
+function chooseContinue(){
+    const remainTotal = TOTAL_MAX_DRAW - totalUsedDraw;
+    if(roundEndFlag){
+        alert("本轮抽卡已触发结束条件，无法继续抽取，即将进入下一轮");
+        setTimeout(nextRound, 500);
+        return;
+    }
+    if(remainTotal <= 0){
+        alert("全局150抽额度已全部用尽，无法继续抽卡，本轮强制结束");
+        roundEndFlag = true;
+        experimentAllEnd = true;
+        setTimeout(nextRound, 500);
+        return;
+    }
+    document.getElementById("guarNum").textContent = guaranteeCount;
+    document.getElementById("remainTotalDraw").textContent = remainTotal;
+    updateDrawModeTip();
+    goPage(4);
+}
+
+// 停止本轮
+function chooseStop(){
+    totalData.push({
+        subj_id: subjID,
+        game: selectGame,
+        target_up_role: currentUpRole,
+        prior_exp_draw: priorBelief,
+        exp_round: currentRound,
+        pre_draw_guarantee: guaranteeCount,
+        subjective_prob: subjProb,
+        draw_type: "stop",
+        draw_consume: 0,
+        total_draw_used: totalUsedDraw,
+        is_get_star5: 0
+    });
+    roundEndFlag = true;
+    // 主动停止没出五星，标记为false，下一轮继承保底
+    lastRoundHasStar5 = false;
+    // 停止时判断抽数是否耗尽
+    if((TOTAL_MAX_DRAW - totalUsedDraw) <= 0){
+        experimentAllEnd = true;
+    }
+    setTimeout(nextRound, 300);
+}
+
+// 跳转下一轮（核心修复：拦截总抽数耗尽直接结束整体实验）
+function nextRound(){
+    // 全局抽数耗尽，直接结束全部实验
+    if(experimentAllEnd === true){
+        goPage(7);
+        return;
+    }
+    currentRound += 1;
+    // 轮次达到3轮，整体实验结束
+    if(currentRound > REPEAT_TIMES){
+        goPage(7);
+        return;
+    }
+    resetSingleRound();
+    goPage(4);
+}
+
+// 进入决策页同步数据
+const origGoPage = goPage;
+goPage = function(pageNum){
+    origGoPage(pageNum);
+    if(pageNum === 6){
+        document.getElementById("decGuarNum").textContent = guaranteeCount;
+        document.getElementById("decUpRole").textContent = currentUpRole;
+        document.getElementById("decRemainDraw").textContent = TOTAL_MAX_DRAW - totalUsedDraw;
+    }
+}
+
+// 导出CSV
+function exportCSV(){
+    const header = [
+        "subj_id","game","target_up_role","prior_exp_draw","exp_round",
+        "pre_draw_guarantee","subjective_prob","draw_type","draw_consume","total_draw_used","is_get_star5"
+    ];
+    let csvStr = header.join(",") + "\n";
+    totalData.forEach(row=>{
+        let line = [
+            `"${row.subj_id}"`,
+            `"${row.game}"`,
+            `"${row.target_up_role}"`,
+            row.prior_exp_draw,
+            row.exp_round,
+            row.pre_draw_guarantee,
+            row.subjective_prob,
+            `"${row.draw_type}"`,
+            row.draw_consume,
+            row.total_draw_used,
+            row.is_get_star5
+        ].join(",");
+        csvStr += line + "\n";
+    });
+    const blob = new Blob([csvStr], {type:"text/csv;charset=utf-8;"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `抽卡实验_${subjID}.csv`;
+    a.click();
+}
+</script>
+</body>
+</html>
